@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ahmet'in Labirent Kâbusu</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      user-select: none;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+      background: linear-gradient(90deg, #fb7185, #f43f5e, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+    .sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 12px; text-align: center; }
+
+    .hud {
+      display: flex;
+      gap: 14px;
+      background: #1e293b;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .hud strong { color: #38bdf8; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #334155;
+      color: #f8fafc;
+    }
+    button.active, button.primary { background: #f43f5e; color: #fff; }
+    button:active { transform: scale(0.96); }
+
+    canvas {
+      background: #020617;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      touch-action: none;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 56px);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .dpad button {
+      font-size: 1.3rem;
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    #toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      background: #e11d48;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 12px 30px rgba(225,29,72,0.5);
+      border: 2px solid #fda4af;
+      transition: transform 0.3s ease;
+      z-index: 99;
+      text-align: center;
+      max-width: 90vw;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    #overlay.open { display: flex; }
+    .modal {
+      background: #1e293b;
+      padding: 26px;
+      border-radius: 16px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal h2 { margin-bottom: 10px; }
+    .modal p { color: #cbd5e1; margin-bottom: 18px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <h1>Ahmet'in Labirent Kâbusu</h1>
+  <div class="sub">Karanlıkta çıkışı (yeşil kapıyı) bul. Duvarlar affetmez!</div>
+
+  <div class="hud">
+    <div>Süre: <strong id="time">00:00</strong></div>
+    <div>Adım: <strong id="steps">0</strong></div>
+    <div>Seviye: <strong id="lvl">Zor (31×31)</strong></div>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="diff-btn" data-size="21" data-label="Orta (21×21)">Orta</button>
+    <button type="button" class="diff-btn active" data-size="31" data-label="Zor (31×31)">Zor</button>
+    <button type="button" class="diff-btn" data-size="41" data-label="İmkânsız (41×41)">İmkânsız</button>
+    <button type="button" id="btn-fog">🔦 Sis: Açık</button>
+    <button type="button" class="primary" id="btn-restart">🔄 Yeni Labirent</button>
+  </div>
+
+  <canvas id="maze" width="620" height="620"></canvas>
+
+  <div class="dpad">
+    <button type="button" class="up" data-dx="0" data-dy="-1">▲</button>
+    <button type="button" class="left" data-dx="-1" data-dy="0">◀</button>
+    <button type="button" class="down" data-dx="0" data-dy="1">▼</button>
+    <button type="button" class="right" data-dx="1" data-dy="0">▶</button>
+  </div>
+
+  <div id="overlay">
+    <div class="modal">
+      <h2 id="m-title"></h2>
+      <p id="m-desc"></p>
+      <button type="button" class="primary" id="btn-retry">Tekrar Dene</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('maze');
+      const ctx = canvas.getContext('2d');
+      const timeEl = document.getElementById('time');
+      const stepsEl = document.getElementById('steps');
+      const lvlEl = document.getElementById('lvl');
+      const toast = document.getElementById('toast');
+      const fogBtn = document.getElementById('btn-fog');
+      const overlay = document.getElementById('overlay');
+
+      const roasts = [
+        "Ahmet, 30 saniye geçti... Hâlâ aynı duvara mı tosluyorsun?",
+        "Sadece sağa dön Ahmet, belki şansın yaver gider.",
+        "Kuzenin bu labirenti gözü kapalı geçti, haberin olsun.",
+        "Ahmet içeride kayboldu, arama kurtarma çağırın!",
+        "Biraz daha beklersen labirentin içine yerleşeceksin.",
+        "İstersen 'Sis: Açık' tuşuna basıp hile yapabilirsin Ahmet 😉",
+        "Ekranı döndürmeye çalışma, duvarlar orada duruyor."
+      ];
+
+      let cols = 31;
+      let rows = 31;
+      let cellSize = 20;
+      let grid = [];
+      let player = { x: 1, y: 1 };
+      let goal = { x: 29, y: 29 };
+      let fogOn = true;
+      let steps = 0;
+      let seconds = 0;
+      let timer = null;
+      let roastIdx = 0;
+      let active = true;
+      let toastTimeout = null;
+
+      function showToast(text) {
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toast.classList.remove('show'), 4500);
+      }
+
+      function formatTime(s) {
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const sec = String(s % 60).padStart(2, '0');
+        return `${m}:${sec}`;
+      }
+
+      function generateMaze(w, h) {
+        const m = Array.from({ length: h }, () => Array(w).fill(1));
+        const stack = [{ x: 1, y: 1 }];
+        m[1][1] = 0;
+        const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+
+        while (stack.length > 0) {
+          const cur = stack[stack.length - 1];
+          const shuffled = dirs.slice().sort(() => Math.random() - 0.5);
+          let carved = false;
+
+          for (const [dx, dy] of shuffled) {
+            const nx = cur.x + dx;
+            const ny = cur.y + dy;
+            if (nx > 0 && ny > 0 && nx < w - 1 && ny < h - 1 && m[ny][nx] === 1) {
+              m[cur.y + dy / 2][cur.x + dx / 2] = 0;
+              m[ny][nx] = 0;
+              stack.push({ x: nx, y: ny });
+              carved = true;
+              break;
+            }
+          }
+          if (!carved) stack.pop();
+        }
+        return m;
+      }
+
+      function draw() {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            if (fogOn) {
+              const dist = Math.hypot(x - player.x, y - player.y);
+              if (dist > 4.2 && !(x === goal.x && y === goal.y)) continue;
+            }
+            ctx.fillStyle = grid[y][x] === 1 ? '#1e293b' : '#0f172a';
+            ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+            if (grid[y][x] === 1) {
+              ctx.strokeStyle = '#020617';
+              ctx.strokeRect(x * cellSize, y * cellSize, cellSize, cellSize);
+            }
+          }
+        }
+
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(goal.x * cellSize + 2, goal.y * cellSize + 2, Math.max(2, cellSize - 4), Math.max(2, cellSize - 4));
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(
+          player.x * cellSize + cellSize / 2,
+          player.y * cellSize + cellSize / 2,
+          Math.max(3, cellSize / 2 - 2),
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+
+      function startGame() {
+        clearInterval(timer);
+        seconds = 0;
+        steps = 0;
+        roastIdx = 0;
+        active = true;
+        timeEl.textContent = '00:00';
+        stepsEl.textContent = '0';
+
+        cellSize = Math.max(8, Math.floor(620 / cols));
+        canvas.width = cellSize * cols;
+        canvas.height = cellSize * rows;
+
+        grid = generateMaze(cols, rows);
+        player = { x: 1, y: 1 };
+        goal = { x: cols - 2, y: rows - 2 };
+        grid[goal.y][goal.x] = 0;
+
+        timer = setInterval(() => {
+          if (!active) return;
+          seconds++;
+          timeEl.textContent = formatTime(seconds);
+          if (seconds >= 30 && (seconds - 30) % 15 === 0) {
+            showToast(roasts[roastIdx % roasts.length]);
+            roastIdx++;
+          }
+        }, 1000);
+
+        draw();
+      }
+
+      function move(dx, dy) {
+        if (!active) return;
+        const nx = player.x + dx;
+        const ny = player.y + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return;
+        if (grid[ny][nx] === 1) return;
+
+        player.x = nx;
+        player.y = ny;
+        steps++;
+        stepsEl.textContent = steps;
+        draw();
+
+        if (player.x === goal.x && player.y === goal.y) {
+          active = false;
+          clearInterval(timer);
+          document.getElementById('m-title').textContent = '🎉 İnanılmaz! Ahmet Çıktı!';
+          document.getElementById('m-desc').textContent = `${formatTime(seconds)} sürede ve ${steps} adımda çıkışı buldun. Tebrikler Ahmet!`;
+          overlay.classList.add('open');
+        }
+      }
+
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          cols = Number(btn.dataset.size);
+          rows = Number(btn.dataset.size);
+          lvlEl.textContent = btn.dataset.label;
+          startGame();
+        });
+      });
+
+      fogBtn.addEventListener('click', () => {
+        fogOn = !fogOn;
+        fogBtn.textContent = fogOn ? '🔦 Sis: Açık' : '👁️ Sis: Kapalı';
+        if (!fogOn) showToast("Hileci Ahmet! Sisi kapattın ama bakalım yine bulabilecek misin?");
+        draw();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', startGame);
+      document.getElementById('btn-retry').addEventListener('click', () => {
+        overlay.classList.remove('open');
+        startGame();
+      });
+
+      document.querySelectorAll('.dpad button').forEach((btn) => {
+        btn.addEventListener('click', () => move(Number
