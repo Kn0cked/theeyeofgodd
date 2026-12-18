@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ahmet'in Kâbusu: Zeka Testi</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #f43f5e;
+      --accent-hover: #e11d48;
+      --secondary: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #22c55e;
+      --tile-bg: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1e1b4b, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fb7185, #f43f5e, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.35);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 16px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .tab {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+
+    .stat-item span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-item strong {
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .board-wrapper {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .difficulty-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .diff-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .diff-btn.active {
+      background: var(--secondary);
+      color: #0f172a;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Kaydırmalı Bulmaca */
+    .sliding-grid {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      background: #0f172a;
+      padding: 8px;
+      border-radius: 12px;
+    }
+
+    .tile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, #334155, #1e293b);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .tile:hover {
+      background: #475569;
+    }
+
+    .tile.correct {
+      border-color: var(--success);
+      color: #86efac;
+    }
+
+    .tile.empty {
+      background: transparent;
+      border: none;
+      cursor: default;
+    }
+
+    /* Hafıza Eşleştirme */
+    .memory-grid {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .mem-card {
+      aspect-ratio: 1 / 1;
+      perspective: 600px;
+      cursor: pointer;
+    }
+
+    .mem-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+    }
+
+    .mem-card.flipped .mem-inner,
+    .mem-card.matched .mem-inner {
+      transform: rotateY(180deg);
+    }
+
+    .mem-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    .mem-front {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+    }
+
+    .mem-back {
+      background: #0f172a;
+      border: 2px solid var(--secondary);
+      transform: rotateY(180deg);
+    }
+
+    .mem-card.matched .mem-back {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    /* Işıkları Söndür */
+    .lights-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 12px;
+    }
+
+    .light-cell {
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .light-cell.on {
+      background: #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.7);
+      border-color: #fef08a;
+    }
+
+    /* Ahmet'e Özel Dalga Geçme Bildirimi */
+    #roast-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-150%);
+      background: linear-gradient(135deg, #be123c, #e11d48);
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      box-shadow: 0 14px 35px rgba(225, 29, 72, 0.5);
+      border: 2px solid #fda4af;
+      z-index: 999;
+      text-align: center;
+      max-width: 90vw;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    #roast-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal h2 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    .modal p {
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 998;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti"></canvas>
+  <div id="roast-toast"></div>
+
+  <header>
+    <div class="brand">
+      <h1>Ahmet'in Kâbusu: Zeka Testi</h1>
+      <p>Zor mod varsayılan. Bakalım 30 saniye dayanabilecek misin Ahmet?</p>
+    </div>
+    <div class="controls-top">
+      <button id="sound-toggle" class="btn-ghost" title="Sesi Aç/Kapat">🔊 Ses: Açık</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-game="sliding">🧩 Kaydırmalı (5×5)</button>
+    <button class="tab" data-game="memory">🃏 Hafıza (Zor)</button>
+    <button class="tab" data-game="lights">💡 Işıkları Söndür</button>
+  </nav>
+
+  <section class="stats">
+    <div class="stat-item">
+      <span>S
